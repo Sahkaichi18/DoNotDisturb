@@ -1,4 +1,6 @@
 
+import { Instagram, Facebook } from 'lucide-react'
+
 function Footer() {
   return (
     <footer className="bg-slate-900 text-white pt-16 pb-8 px-6">
@@ -43,8 +45,8 @@ function Footer() {
             </h3>
 
             <div className="space-y-3 text-sm text-gray-400">
-              <p>📍 Your Hotel Address</p>
-              <p>📞 +91 XXXXX XXXXX</p>
+              <p>📍 24 Coastal View Road, Worli, Mumbai, Maharashtra, India</p>
+              <p>📞 +91 7208775767</p>
               <p>✉️ contact@donotdisturb.com</p>
             </div>
           </div>
@@ -55,9 +57,26 @@ function Footer() {
               Follow Us
             </h3>
 
-            <div className="flex gap-4 text-sm text-gray-400">
-              <a href="#" className="hover:text-white">Instagram</a>
-              <a href="#" className="hover:text-white">Facebook</a>
+            <div className="flex items-center gap-5">
+              <a
+                href="https://www.instagram.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="text-gray-400 hover:text-pink-400 transition"
+              >
+                <Instagram size={25} />
+              </a>
+
+              <a
+                href="https://www.facebook.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                className="text-gray-400 hover:text-blue-400 transition"
+              >
+                <Facebook size={25} />
+              </a>
             </div>
           </div>
 
