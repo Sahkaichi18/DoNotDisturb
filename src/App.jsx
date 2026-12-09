@@ -14,6 +14,9 @@ import Footer from './components/Footer'
 
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Account from './pages/Account'
+import RoomDetails from './pages/RoomDetails'
+import Booking from './pages/Booking'
 
 function Home() {
   return (
@@ -40,6 +43,9 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/account" element={<Account />} />
+        <Route path="/rooms/:id" element={<RoomDetails />} />
+        <Route path="/book/:id" element={<Booking />} />
       </Routes>
     </BrowserRouter>
   )

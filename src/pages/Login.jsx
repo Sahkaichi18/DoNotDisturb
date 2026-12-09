@@ -1,8 +1,12 @@
 
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { supabase } from '../supabaseClient'
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
 
   const [formData, setFormData] = useState({
     email: '',
@@ -10,6 +14,8 @@ function Login() {
   })
 
   const [errors, setErrors] = useState({})
+
+  const navigate = useNavigate()
 
   function handleChange(e) {
     const { name, value } = e.target
@@ -23,9 +29,11 @@ function Login() {
       ...errors,
       [name]: ''
     })
+
+    setMessage('')
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
 
     const newErrors = {}
@@ -42,17 +50,35 @@ function Login() {
 
     setErrors(newErrors)
 
-    if (Object.keys(newErrors).length === 0) {
-      alert('Login details are valid! Authentication will be connected soon.')
+    if (Object.keys(newErrors).length > 0) {
+      return
     }
+
+    setLoading(true)
+    setMessage('')
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: formData.email.trim(),
+      password: formData.password
+    })
+
+    setLoading(false)
+
+    if (error) {
+      setMessage(error.message)
+      return
+    }
+
+    console.log('Logged in user:', data.user)
+
+    // Return customer to homepage after successful login
+    navigate('/')
   }
 
   return (
     <div className="min-h-screen bg-[#F8F8F5] flex items-center justify-center px-6 py-12">
-
       <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8 md:p-10">
 
-        {/* Hotel Logo */}
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold tracking-wide text-slate-800">
             DO NOT DISTURB
@@ -63,7 +89,6 @@ function Login() {
           </p>
         </div>
 
-        {/* Heading */}
         <div className="text-center mb-8">
           <h2 className="text-3xl font-semibold text-slate-800">
             Welcome Back
@@ -74,10 +99,8 @@ function Login() {
           </p>
         </div>
 
-        {/* Login Form */}
         <form className="space-y-5" onSubmit={handleSubmit}>
 
-          {/* Email Address */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Email Address
@@ -99,7 +122,6 @@ function Login() {
             )}
           </div>
 
-          {/* Password */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Password
@@ -107,7 +129,7 @@ function Login() {
 
             <div className="relative">
               <input
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
@@ -120,7 +142,7 @@ function Login() {
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-green-800 hover:text-green-900"
               >
-                {showPassword ? "Hide" : "Show"}
+                {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
 
@@ -131,36 +153,43 @@ function Login() {
             )}
           </div>
 
-          {/* Forgot Password */}
           <div className="text-right">
-            <a href="#" className="text-sm text-green-800 hover:underline">
+            <button
+              type="button"
+              onClick={() => setMessage('Password reset will be connected soon.')}
+              className="text-sm text-green-800 hover:underline"
+            >
               Forgot Password?
-            </a>
+            </button>
           </div>
 
-          {/* Login Button */}
+          {message && (
+            <p className="text-sm text-center text-red-600">
+              {message}
+            </p>
+          )}
+
           <button
             type="submit"
-            className="w-full bg-green-800 hover:bg-green-900 text-white py-3 rounded-lg font-medium transition"
+            disabled={loading}
+            className="w-full bg-green-800 hover:bg-green-900 disabled:opacity-60 text-white py-3 rounded-lg font-medium transition"
           >
-            Login
+            {loading ? 'Signing In...' : 'Login'}
           </button>
 
         </form>
 
-        {/* Register Link */}
         <p className="text-center text-sm text-gray-600 mt-8">
-          Don't have an account?{" "}
-          <a href="/register" className="text-green-800 font-semibold hover:underline">
+          Don't have an account?{' '}
+          <Link to="/register" className="text-green-800 font-semibold hover:underline">
             Create Account
-          </a>
+          </Link>
         </p>
 
-        {/* Back to Home */}
         <div className="text-center mt-6">
-          <a href="/" className="text-sm text-gray-500 hover:text-green-800">
+          <Link to="/" className="text-sm text-gray-500 hover:text-green-800">
             ← Back to Home
-          </a>
+          </Link>
         </div>
 
       </div>
