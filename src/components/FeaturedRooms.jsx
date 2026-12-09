@@ -28,7 +28,7 @@ const rooms = [
 
 function FeaturedRooms() {
   return (
-    <section className="py-20 px-6 bg-[#F8F8F5]">
+    <section id="rooms" className="py-20 px-6 bg-[#F8F8F5]">
       <div className="max-w-7xl mx-auto">
 
         {/* Section Heading */}
