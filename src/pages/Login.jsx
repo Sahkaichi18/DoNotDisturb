@@ -20,15 +20,15 @@ function Login() {
   function handleChange(e) {
     const { name, value } = e.target
 
-    setFormData({
-      ...formData,
+    setFormData(prev => ({
+      ...prev,
       [name]: value
-    })
+    }))
 
-    setErrors({
-      ...errors,
+    setErrors(prev => ({
+      ...prev,
       [name]: ''
-    })
+    }))
 
     setMessage('')
   }
@@ -57,137 +57,173 @@ function Login() {
     setLoading(true)
     setMessage('')
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: formData.email.trim(),
-      password: formData.password
-    })
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: formData.email.trim(),
+        password: formData.password
+      })
 
-    setLoading(false)
+      if (error) {
+        setMessage(error.message)
+        return
+      }
 
-    if (error) {
-      setMessage(error.message)
-      return
+      console.log('Logged in user:', data.user)
+      navigate('/')
+    } catch (error) {
+      console.error('Login error:', error)
+      setMessage('Something went wrong. Please try again.')
+    } finally {
+      setLoading(false)
     }
-
-    console.log('Logged in user:', data.user)
-
-    // Return customer to homepage after successful login
-    navigate('/')
   }
 
+  const inputStyle =
+    'w-full bg-[#0B1912] border border-[#304236] rounded-lg px-4 py-3 text-[#F5F0E6] placeholder:text-[#78877B] outline-none focus:border-[#D8AE60] transition'
+
+  const labelStyle =
+    'block text-sm font-medium text-[#D9D8CD] mb-2'
+
   return (
-    <div className="min-h-screen bg-[#F8F8F5] flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8 md:p-10">
+    <div className="min-h-screen bg-gradient-to-b from-[#14291F] via-[#091810] to-[#050E0A] flex items-center justify-center px-5 py-12">
 
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold tracking-wide text-slate-800">
-            DO NOT DISTURB
-          </h1>
+      <div className="w-full max-w-md bg-[#101E18] border border-[#304236] rounded-2xl shadow-2xl p-8 md:p-10">
 
-          <p className="text-xs tracking-widest text-gray-500 mt-2">
+        {/* Hotel Branding */}
+        <div className="text-center mb-10">
+          <Link to="/">
+            <h1 className="text-2xl font-bold tracking-wide text-[#D8AE60]">
+              DO NOT DISTURB
+            </h1>
+          </Link>
+
+          <p className="text-xs tracking-[3px] text-[#A88A54] mt-3">
             YOUR COMFORT, OUR PRIORITY
           </p>
+
+          <div className="w-16 h-[2px] bg-[#D8AE60] mx-auto mt-6" />
         </div>
 
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-semibold text-slate-800">
+        {/* Heading */}
+        <div className="text-center mb-9">
+          <h2 className="text-3xl font-semibold text-[#F5F0E6]">
             Welcome Back
           </h2>
 
-          <p className="text-gray-500 text-sm mt-2">
+          <p className="text-[#AEB8AE] text-sm mt-3">
             Sign in to continue your journey with us.
           </p>
         </div>
 
-        <form className="space-y-5" onSubmit={handleSubmit}>
+        {/* Login Form */}
+        <form className="space-y-6" onSubmit={handleSubmit}>
 
+          {/* Email */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="login-email" className={labelStyle}>
               Email Address
             </label>
 
             <input
+              id="login-email"
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
               placeholder="Enter your email"
-              className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-green-800"
+              autoComplete="email"
+              className={inputStyle}
             />
 
             {errors.email && (
-              <p className="text-red-600 text-xs mt-2">
+              <p className="text-red-400 text-xs mt-2">
                 {errors.email}
               </p>
             )}
           </div>
 
+          {/* Password */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="login-password" className={labelStyle}>
               Password
             </label>
 
             <div className="relative">
               <input
+                id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="Enter your password"
-                className="w-full border border-gray-200 rounded-lg px-4 py-3 pr-16 outline-none focus:border-green-800"
+                autoComplete="current-password"
+                className={`${inputStyle} pr-16`}
               />
 
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-green-800 hover:text-green-900"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-[#D8AE60] hover:text-[#E8C77F]"
               >
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
 
             {errors.password && (
-              <p className="text-red-600 text-xs mt-2">
+              <p className="text-red-400 text-xs mt-2">
                 {errors.password}
               </p>
             )}
           </div>
 
+          {/* Forgot Password */}
           <div className="text-right">
-            <button
-              type="button"
-              onClick={() => setMessage('Password reset will be connected soon.')}
-              className="text-sm text-green-800 hover:underline"
+            <Link
+              to="/forgot-password"
+              className="text-sm text-[#D8AE60] hover:text-[#E8C77F] transition"
             >
               Forgot Password?
-            </button>
+            </Link>
           </div>
 
+          {/* Error Message */}
           {message && (
-            <p className="text-sm text-center text-red-600">
+            <div
+              role="alert"
+              className="bg-[#321B19] border border-[#79433D] text-[#F2B6AE] p-3 rounded-lg text-sm text-center"
+            >
               {message}
-            </p>
+            </div>
           )}
 
+          {/* Submit */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-green-800 hover:bg-green-900 disabled:opacity-60 text-white py-3 rounded-lg font-medium transition"
+            className="w-full bg-[#D8AE60] hover:bg-[#E8C77F] disabled:opacity-50 disabled:cursor-not-allowed text-[#07130F] py-3.5 rounded-lg font-semibold transition duration-300"
           >
             {loading ? 'Signing In...' : 'Login'}
           </button>
 
         </form>
 
-        <p className="text-center text-sm text-gray-600 mt-8">
+        {/* Registration Link */}
+        <p className="text-center text-sm text-[#AEB8AE] mt-9">
           Don't have an account?{' '}
-          <Link to="/register" className="text-green-800 font-semibold hover:underline">
+          <Link
+            to="/register"
+            className="text-[#D8AE60] font-semibold hover:text-[#E8C77F] transition"
+          >
             Create Account
           </Link>
         </p>
 
-        <div className="text-center mt-6">
-          <Link to="/" className="text-sm text-gray-500 hover:text-green-800">
+        {/* Home Link */}
+        <div className="text-center mt-7">
+          <Link
+            to="/"
+            className="text-sm text-[#89968B] hover:text-[#D8AE60] transition"
+          >
             ← Back to Home
           </Link>
         </div>

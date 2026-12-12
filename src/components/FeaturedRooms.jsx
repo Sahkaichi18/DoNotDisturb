@@ -20,7 +20,7 @@ function FeaturedRooms() {
         console.error('Error fetching rooms:', error.message)
         setError('Unable to load rooms. Please try again later.')
       } else {
-        setRooms(data)
+        setRooms(data || [])
       }
 
       setLoading(false)
@@ -48,38 +48,61 @@ function FeaturedRooms() {
   ]
 
   return (
-    <section id="rooms" className="py-20 px-6 bg-[#F8F8F5]">
+    <section
+      id="rooms"
+      className="py-20 md:py-24 px-6 bg-[#07130F] text-[#F5F0E7]"
+    >
       <div className="max-w-7xl mx-auto">
 
-        <div className="text-center mb-14">
-          <p className="text-green-800 uppercase tracking-[3px] text-sm font-medium">
-            Accommodation
-          </p>
+        {/* Section Heading */}
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-5 mb-14">
 
-          <h2 className="text-3xl md:text-4xl font-semibold text-slate-800 mt-3">
-            Discover Our Rooms
-          </h2>
+          <div>
+            <p className="text-[#D8AE60] uppercase tracking-[5px] text-xs font-medium mb-4">
+              Our Rooms
+            </p>
 
-          <p className="text-gray-500 mt-4 max-w-xl mx-auto">
-            Thoughtfully designed spaces that bring together comfort,
-            elegance and exceptional hospitality.
-          </p>
+            <h2 className="text-4xl md:text-5xl font-serif font-medium text-[#F5F0E7]">
+              Comfort Meets Elegance
+            </h2>
+
+            <p className="text-gray-400 mt-4 max-w-xl leading-relaxed">
+              Discover thoughtfully designed spaces where luxury,
+              comfort and exceptional hospitality come together.
+            </p>
+          </div>
+
+          <Link
+            to="/rooms"
+            className="text-[#D8AE60] hover:text-[#F0CC83] font-medium transition border-b border-[#D8AE60] pb-2 w-fit"
+          >
+            View All Rooms <span className="ml-2">→</span>
+          </Link>
+
         </div>
 
+        {/* Loading */}
         {loading && (
-          <p className="text-center text-gray-500">Loading rooms...</p>
+          <p className="text-center text-gray-400 py-16">
+            Loading our rooms...
+          </p>
         )}
 
+        {/* Error */}
         {error && (
-          <p className="text-center text-red-600">{error}</p>
+          <p className="text-center text-red-400 py-16">
+            {error}
+          </p>
         )}
 
+        {/* Empty State */}
         {!loading && !error && rooms.length === 0 && (
-          <p className="text-center text-gray-500">
+          <p className="text-center text-gray-400 py-16">
             No rooms are currently available.
           </p>
         )}
 
+        {/* Room Categories */}
         {!loading && !error && roomGroups.map((group) => {
           const groupRooms = rooms.filter((room) =>
             group.types.includes(room.room_type)
@@ -88,79 +111,98 @@ function FeaturedRooms() {
           if (groupRooms.length === 0) return null
 
           return (
-            <div key={group.title} className="mb-16">
+            <div key={group.title} className="mb-16 last:mb-0">
 
+              {/* Category Heading */}
               <div className="mb-8">
-                <h3 className="text-2xl md:text-3xl font-semibold text-slate-800">
-                  {group.title}
-                </h3>
+                <div className="flex items-center gap-4 mb-3">
+                  <div className="w-8 h-px bg-[#C99A45]" />
 
-                <p className="text-gray-500 mt-2">
+                  <p className="text-[#D8AE60] uppercase tracking-[3px] text-xs">
+                    {group.title}
+                  </p>
+                </div>
+
+                <p className="text-gray-400 text-sm">
                   {group.description}
                 </p>
-
-                <div className="w-16 h-1 bg-green-800 mt-4 rounded-full"></div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {/* Room Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
 
                 {groupRooms.map((room) => (
                   <div
                     key={room.id}
-                    className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition duration-300"
+                    className="group bg-[#101E18] border border-white/10 rounded-xl overflow-hidden hover:border-[#C99A45]/60 hover:-translate-y-1 transition-all duration-300"
                   >
-                    <div className="h-60 overflow-hidden">
+
+                    {/* Room Image */}
+                    <div className="relative h-64 overflow-hidden">
                       <img
                         src={room.image_url}
                         alt={`${room.room_name} - ${room.room_type}`}
-                        className="w-full h-full object-cover hover:scale-105 transition duration-500"
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                       />
+
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+
+                      <span className="absolute bottom-4 left-4 bg-black/60 backdrop-blur-sm border border-[#D8AE60]/50 text-[#F0CC83] px-3 py-1 rounded-md text-xs uppercase tracking-wider">
+                        {room.room_type}
+                      </span>
                     </div>
 
+                    {/* Room Information */}
                     <div className="p-6">
 
-                      <p className="text-xs text-green-800 uppercase tracking-wider font-medium">
-                        {room.room_type}
-                      </p>
-
-                      <h4 className="text-xl font-semibold text-slate-800 mt-1">
-                        {room.room_name || `${room.room_type} Room`}
-                      </h4>
-
-                      <p className="text-gray-500 text-sm mt-3 leading-relaxed">
-                        {room.description}
-                      </p>
-
-                      <p className="text-xs text-gray-500 mt-4">
-                        Room {room.room_number}
-                      </p>
-
-                      <p className="text-sm text-gray-600 mt-2">
-                        <span className="font-medium text-slate-700">
-                          Guests:
-                        </span>{' '}
-                        {room.min_guests}–{room.max_guests} people
-                      </p>
-
-                      <div className="flex items-center justify-between mt-7 pt-5 border-t border-gray-100">
+                      <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="text-xs text-gray-500">
-                            Starting from
-                          </p>
+                          <h3 className="text-xl font-serif font-semibold text-[#F5F0E7]">
+                            {room.room_name || `${room.room_type} Room`}
+                          </h3>
 
-                          <p className="text-xl font-semibold text-green-800">
-                            ₹{Number(room.price_per_night).toLocaleString('en-IN')}
-                            <span className="text-xs text-gray-500 font-normal">
-                              {' '}/ night
-                            </span>
+                          <p className="text-gray-500 text-xs mt-2">
+                            Room No. {room.room_number}
                           </p>
                         </div>
 
+                        <div className="text-right shrink-0">
+                          <p className="text-[#D8AE60] font-semibold text-lg">
+                            ₹{Number(room.price_per_night).toLocaleString('en-IN')}
+                          </p>
+
+                          <p className="text-gray-500 text-xs">
+                            per night
+                          </p>
+                        </div>
+                      </div>
+
+                      <p className="text-gray-400 text-sm mt-4 leading-relaxed min-h-[60px]">
+                        {room.description}
+                      </p>
+
+                      {/* Room Details */}
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 text-xs text-gray-400">
+                        <span className="flex items-center gap-2">
+                          <span className="text-[#D8AE60]">♙</span>
+                          {room.min_guests}–{room.max_guests} Guests
+                        </span>
+
+                        <span className="flex items-center gap-2">
+                          <span className="text-[#D8AE60]">▣</span>
+                          Room {room.room_number}
+                        </span>
+                      </div>
+
+                      {/* Button */}
+                      <div className="border-t border-white/10 mt-6 pt-5">
                         <Link
                           to={`/rooms/${room.id}`}
-                          className="border border-green-800 text-green-800 px-4 py-2 rounded-md text-sm hover:bg-green-800 hover:text-white transition"
+                          className="flex items-center justify-center gap-3 w-full bg-gradient-to-r from-[#C99A45] to-[#E6BD70] hover:from-[#D8AA55] hover:to-[#F0CC83] text-[#10180F] py-3 rounded-lg text-sm font-semibold transition duration-300"
                         >
                           View Details
+                          <span>→</span>
                         </Link>
                       </div>
 
@@ -172,6 +214,22 @@ function FeaturedRooms() {
             </div>
           )
         })}
+
+        {/* Bottom CTA */}
+        {!loading && !error && rooms.length > 0 && (
+          <div className="text-center mt-16">
+            <p className="text-gray-400 mb-5">
+              Find the perfect room for your next stay.
+            </p>
+
+            <Link
+              to="/rooms"
+              className="inline-block border border-[#C99A45] text-[#D8AE60] hover:bg-[#C99A45] hover:text-[#07130F] px-8 py-3 rounded-lg font-medium transition duration-300"
+            >
+              Explore All Rooms →
+            </Link>
+          </div>
+        )}
 
       </div>
     </section>

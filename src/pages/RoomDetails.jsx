@@ -83,7 +83,7 @@ function RoomDetails() {
             <img
               src={room.image_url}
               alt={room.room_name || room.room_type}
-              className="w-full h-[420px] object-cover rounded-2xl shadow-sm"
+              className="w-full h-105 object-cover rounded-2xl shadow-sm"
             />
           </div>
 

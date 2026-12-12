@@ -1,5 +1,9 @@
 
+import { useNavigate } from 'react-router-dom'
+
 function About() {
+  const navigate = useNavigate()
+
   return (
     <section id="about" className="py-20 px-6 bg-[#F8F8F5]">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
@@ -56,7 +60,10 @@ function About() {
             </div>
           </div>
 
-          <button className="mt-8 bg-green-800 hover:bg-green-900 text-white px-7 py-3 rounded-md transition">
+          <button
+            onClick={() => navigate('/about')}
+            className="mt-8 bg-green-800 hover:bg-green-900 text-white px-7 py-3 rounded-md transition"
+          >
             Discover More
           </button>
         </div>
