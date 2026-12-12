@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
+import logo from '../assets/logo.png'
 
 function Navbar() {
   const [user, setUser] = useState(null)
@@ -53,17 +54,21 @@ function Navbar() {
 
   return (
     <nav className="w-full bg-[#07130F] border-b border-[#C99A45]/30 relative z-50">
-      <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between gap-6">
 
-        {/* Logo */}
-        <Link to="/" onClick={closeMenu} className="block shrink-0">
-          <h1 className="text-xl md:text-2xl font-serif font-semibold tracking-[2px] text-[#D8AE60]">
-            DO NOT DISTURB
-          </h1>
+      <div className="max-w-7xl mx-auto px-6 py-2 flex items-center justify-between gap-8">
 
-          <p className="text-[9px] md:text-[10px] tracking-[4px] text-gray-400 mt-1">
-            YOUR COMFORT, OUR PRIORITY
-          </p>
+        {/* Large Door Hanger Logo */}
+        <Link
+          to="/"
+          onClick={closeMenu}
+          className="block shrink-0"
+          aria-label="DO NOT DISTURB - Home"
+        >
+          <img
+            src={logo}
+            alt="DO NOT DISTURB Hotel Door Hanger Logo"
+            className="h-36 md:h-40 w-auto object-contain"
+          />
         </Link>
 
         {/* Desktop Navigation */}
