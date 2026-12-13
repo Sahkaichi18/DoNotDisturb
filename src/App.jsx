@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { testSupabaseConnection, supabase } from './supabaseClient'
 
-import AdminPanel from './components/AdminPanel.jsx'
+import AdminPanel from './AdminPanel.jsx'
 
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'

@@ -1,15 +1,23 @@
 
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import {
+  NavLink,
+  Outlet,
+  useNavigate,
+  useLocation
+} from 'react-router-dom';
+
 import {
   BedDouble,
   CalendarCheck,
   LayoutDashboard,
   LogOut,
   Users,
-  Hotel
+  MessageSquare
 } from 'lucide-react';
 
 import { supabase } from '../supabaseClient';
+import logo from '../assets/logo.png';
 
 const links = [
   {
@@ -32,17 +40,28 @@ const links = [
     to: '/admin/guests',
     label: 'Guests',
     icon: Users
+  },
+  {
+    to: '/admin/messages',
+    label: 'Messages',
+    icon: MessageSquare
   }
 ];
 
 export default function Layout({ session }) {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const [loggingOut, setLoggingOut] = useState(false);
 
   async function logout() {
+    setLoggingOut(true);
+
     const { error } = await supabase.auth.signOut();
 
     if (error) {
       alert('Logout failed: ' + error.message);
+      setLoggingOut(false);
       return;
     }
 
@@ -51,30 +70,38 @@ export default function Layout({ session }) {
 
   const email = session?.user?.email || 'Administrator';
 
+  const currentPage =
+    links.find(link =>
+      link.end
+        ? location.pathname === link.to
+        : location.pathname.startsWith(link.to)
+    )?.label || 'Hotel Administration';
+
   return (
     <div className="app-shell">
 
       {/* SIDEBAR */}
       <aside className="sidebar">
 
-        {/* HOTEL BRAND */}
-        <div className="brand">
-          <span className="brand-mark">
-            <Hotel size={22} />
-          </span>
+        {/* HOTEL LOGO */}
+        <div className="brand admin-brand">
+          <img
+            src={logo}
+            alt="Do Not Disturb Hotel"
+            className="admin-logo"
+          />
 
-          <span>
-            DO NOT DISTURB
-            <small>HOTEL ADMINISTRATION</small>
+          <span className="admin-brand-label">
+            ADMIN WORKSPACE
           </span>
         </div>
 
         <div className="nav-caption">
-          WORKSPACE
+          MAIN MENU
         </div>
 
         {/* NAVIGATION */}
-        <nav>
+        <nav className="admin-navigation">
           {links.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -84,8 +111,8 @@ export default function Layout({ session }) {
                 `nav-link ${isActive ? 'active' : ''}`
               }
             >
-              <Icon size={18} />
-              {label}
+              <Icon size={19} strokeWidth={1.8} />
+              <span>{label}</span>
             </NavLink>
           ))}
         </nav>
@@ -93,15 +120,15 @@ export default function Layout({ session }) {
         {/* ADMIN PROFILE AND LOGOUT */}
         <div className="sidebar-bottom">
 
-          <div className="admin-mini">
+          <div className="admin-profile">
 
             <div className="avatar">
               {email[0].toUpperCase()}
             </div>
 
-            <div>
+            <div className="admin-profile-info">
               <strong>Administrator</strong>
-              <small>{email}</small>
+              <small title={email}>{email}</small>
             </div>
 
           </div>
@@ -109,34 +136,40 @@ export default function Layout({ session }) {
           <button
             className="logout-btn"
             onClick={logout}
+            disabled={loggingOut}
           >
             <LogOut size={17} />
-            Sign out
+            <span>
+              {loggingOut ? 'Signing out...' : 'Sign out'}
+            </span>
           </button>
 
         </div>
+
       </aside>
 
       {/* MAIN CONTENT */}
       <main className="main-area">
 
+        {/* TOP BAR */}
         <header className="topbar">
 
-          <div>
+          <div className="topbar-heading">
             <span className="topbar-label">
               DO NOT DISTURB
             </span>
 
-            <strong>Hotel Administration</strong>
+            <strong>{currentPage}</strong>
           </div>
 
           <div className="topbar-right">
             <span className="online-dot" />
-            System online
+            <span>System online</span>
           </div>
 
         </header>
 
+        {/* PAGE CONTENT */}
         <div className="page-content">
           <Outlet />
         </div>

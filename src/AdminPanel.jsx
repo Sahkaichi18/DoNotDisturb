@@ -9,6 +9,7 @@ import Rooms from './pages/Rooms';
 import Bookings from './pages/Bookings';
 import Guests from './pages/Guests';
 import Layout from './components/Layout';
+import Messages from './pages/Messages';
 import './Admin.css';
 
 function Protected({ session, isAdmin, children }) {
@@ -92,6 +93,7 @@ export default function AdminPanel() {
       <Route path="rooms" element={<Rooms />} />
       <Route path="bookings" element={<Bookings />} />
       <Route path="guests" element={<Guests />} />
+      <Route path="messages" element={<Messages />} />
     </Route>
   </Routes>
    );
