@@ -135,7 +135,7 @@ function Register() {
     'text-red-400 text-xs mt-2'
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#14291F] via-[#091810] to-[#050E0A] flex items-center justify-center px-5 py-12">
+    <div className="min-h-screen bg-linear-to-b from-[#14291F] via-[#091810] to-[#050E0A] flex items-center justify-center px-5 py-12">
 
       <div className="w-full max-w-lg bg-[#101E18] border border-[#304236] rounded-2xl shadow-2xl p-7 md:p-10">
 
@@ -151,7 +151,7 @@ function Register() {
             YOUR COMFORT, OUR PRIORITY
           </p>
 
-          <div className="w-16 h-[2px] bg-[#D8AE60] mx-auto mt-6" />
+          <div className="w-16 h-0.5 bg-[#D8AE60] mx-auto mt-6" />
         </div>
 
         {/* Heading */}

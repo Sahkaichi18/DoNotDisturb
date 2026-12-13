@@ -9,7 +9,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 
-import { supabase } from '../supabaseClient';
+import { adminSupabase } from '../supabaseClient';
 
 export default function Messages() {
   const [messages, setMessages] = useState([]);
@@ -23,7 +23,7 @@ export default function Messages() {
     setLoading(true);
     setError('');
 
-    const { data, error: fetchError } = await supabase
+    const { data, error: fetchError } = await adminSupabase
       .from('contact_messages')
       .select('*')
       .order('created_at', { ascending: false });
@@ -55,7 +55,7 @@ export default function Messages() {
     setUpdating(true);
     setError('');
 
-    const { error: updateError } = await supabase
+    const { error: updateError } = await adminSupabase
       .from('contact_messages')
       .update({ status })
       .eq('id', message.id);
@@ -79,7 +79,6 @@ export default function Messages() {
   return (
     <div className="messages-page">
 
-      {/* PAGE HEADING */}
       <div className="messages-heading">
         <div>
           <span className="dashboard-eyebrow">
@@ -110,7 +109,6 @@ export default function Messages() {
         </div>
       )}
 
-      {/* MESSAGE STATISTICS */}
       <div className="messages-summary">
 
         <div className="messages-summary-card">
@@ -137,7 +135,6 @@ export default function Messages() {
 
       </div>
 
-      {/* FILTERS */}
       <div className="messages-toolbar">
 
         <div className="messages-filters">
@@ -159,10 +156,8 @@ export default function Messages() {
 
       </div>
 
-      {/* INBOX AND MESSAGE DETAILS */}
       <div className="messages-layout">
 
-        {/* MESSAGE LIST */}
         <section className="messages-list">
 
           {loading ? (
@@ -204,7 +199,6 @@ export default function Messages() {
 
         </section>
 
-        {/* SELECTED MESSAGE */}
         <section className="message-detail">
 
           {!selected ? (
@@ -244,7 +238,6 @@ export default function Messages() {
                 {selected.message}
               </div>
 
-              {/* MESSAGE STATUS ACTIONS */}
               <div className="message-actions">
 
                 <button

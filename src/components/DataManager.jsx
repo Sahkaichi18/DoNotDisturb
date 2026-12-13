@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Plus,
   Search,
@@ -11,18 +11,15 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 
-import { supabase } from '../supabaseClient';
+import { adminSupabase } from '../supabaseClient';
 
 const STORAGE_BUCKET = 'room-images';
 
-// Extract a Supabase Storage path from a public image URL.
-// Existing local images such as /rooms/Standard/101.png are ignored.
 function getStoragePath(imageUrl) {
   if (!imageUrl) return null;
 
   try {
     const url = new URL(imageUrl);
-
     const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
     const index = url.pathname.indexOf(marker);
 
@@ -36,13 +33,12 @@ function getStoragePath(imageUrl) {
   }
 }
 
-// Delete only images belonging to our Supabase Storage bucket.
 async function deleteStoredImage(imageUrl) {
   const path = getStoragePath(imageUrl);
 
   if (!path) return;
 
-  const { error } = await supabase.storage
+  const { error } = await adminSupabase.storage
     .from(STORAGE_BUCKET)
     .remove([path]);
 
@@ -62,7 +58,8 @@ export default function DataManager({
   allowCreate = true,
   allowEdit = true,
   allowDelete = true,
-  orderBy = 'created_at'
+  orderBy = 'created_at',
+  onSave = null,
 }) {
   const [rows, setRows] = useState([]);
   const [form, setForm] = useState({ ...defaults });
@@ -76,16 +73,12 @@ export default function DataManager({
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    load();
-  }, [table, orderBy]);
-
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError('');
 
     try {
-      let query = supabase.from(table).select('*');
+      let query = adminSupabase.from(table).select('*');
 
       if (orderBy) {
         query = query.order(orderBy, {
@@ -104,7 +97,15 @@ export default function DataManager({
     } finally {
       setLoading(false);
     }
-  }
+  }, [table, orderBy]);
+
+useEffect(() => {
+  const timer = setTimeout(() => {
+    load();
+  }, 0);
+
+  return () => clearTimeout(timer);
+}, [load]);
 
   function startNew() {
     setEditing(null);
@@ -169,14 +170,19 @@ export default function DataManager({
   async function uploadImage(file) {
     const extension = file.name.split('.').pop().toLowerCase();
 
-    const safeExtension = ['jpg', 'jpeg', 'png', 'webp'].includes(extension)
+    const safeExtension = [
+      'jpg',
+      'jpeg',
+      'png',
+      'webp'
+    ].includes(extension)
       ? extension
       : 'jpg';
 
     const filePath =
       `rooms/${Date.now()}-${crypto.randomUUID()}.${safeExtension}`;
 
-    const { error } = await supabase.storage
+    const { error } = await adminSupabase.storage
       .from(STORAGE_BUCKET)
       .upload(filePath, file, {
         contentType: file.type,
@@ -185,7 +191,7 @@ export default function DataManager({
 
     if (error) throw error;
 
-    const { data } = supabase.storage
+    const { data } = adminSupabase.storage
       .from(STORAGE_BUCKET)
       .getPublicUrl(filePath);
 
@@ -219,14 +225,14 @@ export default function DataManager({
               ? null
               : Number(value);
         } else if (field.type === 'boolean') {
-          payload[field.name] = value === true || value === 'true';
+          payload[field.name] =
+            value === true || value === 'true';
         } else {
           payload[field.name] =
             value === '' ? null : value;
         }
       });
 
-      // Upload a newly selected image before saving the record.
       for (const field of fields) {
         const file = selectedFiles[field.name];
 
@@ -236,7 +242,6 @@ export default function DataManager({
         }
       }
 
-      let result;
       let oldImageUrl = null;
 
       if (editing !== null) {
@@ -247,34 +252,45 @@ export default function DataManager({
         const existingRow = rows.find(row => row.id === editing);
 
         if (!existingRow) {
-          throw new Error('The record could not be found. Refresh and try again.');
+          throw new Error(
+            'Record not found. Refresh and try again.'
+          );
         }
 
-        const imageField = fields.find(field => field.type === 'image');
+        const imageField = fields.find(
+          field => field.type === 'image'
+        );
 
         if (imageField && uploadedImageUrl) {
           oldImageUrl = existingRow[imageField.name];
         }
 
-        result = await supabase
-          .from(table)
-          .update(payload)
-          .eq('id', editing)
-          .select('id');
+        if (onSave) {
+          await onSave({
+            id: editing,
+            payload,
+            row: existingRow
+          });
+        } else {
+          const { error } = await adminSupabase
+            .from(table)
+            .update(payload)
+            .eq('id', editing);
+
+          if (error) throw error;
+        }
       } else {
         if (!allowCreate) {
           throw new Error('Creating records is not allowed.');
         }
 
-        result = await supabase
+        const { error } = await adminSupabase
           .from(table)
-          .insert(payload)
-          .select('id');
+          .insert(payload);
+
+        if (error) throw error;
       }
 
-      if (result.error) throw result.error;
-
-      // A successful database save is required before deleting the old image.
       if (oldImageUrl && oldImageUrl !== uploadedImageUrl) {
         await deleteStoredImage(oldImageUrl);
       }
@@ -289,7 +305,6 @@ export default function DataManager({
     } catch (err) {
       console.error('Save error:', err);
 
-      // If the database save failed, clean up the newly uploaded file.
       if (uploadedImageUrl) {
         await deleteStoredImage(uploadedImageUrl);
       }
@@ -315,16 +330,16 @@ export default function DataManager({
     setError('');
 
     try {
-      const { error } = await supabase
+      const { error } = await adminSupabase
         .from(table)
         .delete()
-        .eq('id', row.id)
-        .select('id');
+        .eq('id', row.id);
 
       if (error) throw error;
 
-      // Delete the stored image only after the database record is deleted.
-      const imageField = fields.find(field => field.type === 'image');
+      const imageField = fields.find(
+        field => field.type === 'image'
+      );
 
       if (imageField && row[imageField.name]) {
         await deleteStoredImage(row[imageField.name]);
@@ -364,10 +379,7 @@ export default function DataManager({
     <div>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">
-            HOTEL OPERATIONS
-          </span>
-
+          <span className="eyebrow">HOTEL OPERATIONS</span>
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>
@@ -425,9 +437,7 @@ export default function DataManager({
             <thead>
               <tr>
                 {columns.map(column => (
-                  <th key={column.key}>
-                    {column.label}
-                  </th>
+                  <th key={column.key}>{column.label}</th>
                 ))}
 
                 {showActions && <th>ACTIONS</th>}
@@ -507,21 +517,14 @@ export default function DataManager({
         <div
           className="modal-backdrop"
           onMouseDown={e => {
-            if (e.target === e.currentTarget) {
-              closeForm();
-            }
+            if (e.target === e.currentTarget) closeForm();
           }}
         >
-          <form
-            className="modal-card"
-            onSubmit={save}
-          >
+          <form className="modal-card" onSubmit={save}>
             <div className="modal-heading">
               <div>
                 <span className="eyebrow">
-                  {editing !== null
-                    ? 'UPDATE RECORD'
-                    : 'NEW RECORD'}
+                  {editing !== null ? 'UPDATE RECORD' : 'NEW RECORD'}
                 </span>
 
                 <h2>
@@ -603,7 +606,10 @@ export default function DataManager({
                       onChange={e =>
                         setForm({
                           ...form,
-                          [field.name]: e.target.value
+                          [field.name]:
+                            field.type === 'boolean'
+                              ? e.target.value === 'true'
+                              : e.target.value
                         })
                       }
                     >
@@ -611,18 +617,18 @@ export default function DataManager({
                         Select {field.label.toLowerCase()}
                       </option>
 
-                    {field.options.map(option => {
-  const isObject = typeof option === 'object';
+                      {field.options.map(option => {
+                        const isObject = typeof option === 'object';
 
-  return (
-    <option
-      key={isObject ? String(option.value) : option}
-      value={isObject ? String(option.value) : option}
-    >
-      {isObject ? option.label : option}
-    </option>
-  );
-})}
+                        return (
+                          <option
+                            key={isObject ? String(option.value) : option}
+                            value={isObject ? String(option.value) : option}
+                          >
+                            {isObject ? option.label : option}
+                          </option>
+                        );
+                      })}
                     </select>
                   ) : (
                     <input

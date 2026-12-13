@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import { LockKeyhole, Mail } from 'lucide-react';
-import { supabase } from '../supabaseClient';
+import { adminSupabase } from '../supabaseClient';
 import logo from '../assets/logo.png';
 
 export default function AdminLogin() {
@@ -17,7 +17,7 @@ export default function AdminLogin() {
 
     try {
       const { error: authError } =
-        await supabase.auth.signInWithPassword({
+        await adminSupabase.auth.signInWithPassword({
           email: email.trim(),
           password
         });
@@ -50,7 +50,6 @@ export default function AdminLogin() {
           </div>
 
           <div className="art-copy">
-
             <h1>
               Manage Every Stay
               <br />
@@ -61,7 +60,6 @@ export default function AdminLogin() {
               Manage your hotel rooms, reservations and
               guest experiences with elegance and ease.
             </p>
-
           </div>
 
           <div className="art-footer">

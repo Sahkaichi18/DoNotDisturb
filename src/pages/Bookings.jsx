@@ -1,8 +1,27 @@
 
 import DataManager from '../components/DataManager';
+import { adminSupabase } from '../supabaseClient';
 
 const money = value =>
   `₹${Number(value || 0).toLocaleString('en-IN')}`;
+
+async function updateBooking({ id, payload }) {
+  const { data, error } = await adminSupabase.rpc(
+    'admin_update_reservation_status',
+    {
+      reservation_id: id,
+      new_status: payload.status
+    }
+  );
+
+  if (error) throw error;
+
+  if (data !== true) {
+    throw new Error(
+      'Booking was not updated. Please refresh and try again.'
+    );
+  }
+}
 
 export default function Bookings() {
   return (
@@ -15,6 +34,7 @@ export default function Bookings() {
       allowDelete={false}
       allowEdit={true}
       orderBy="created_at"
+      onSave={updateBooking}
 
       columns={[
         {

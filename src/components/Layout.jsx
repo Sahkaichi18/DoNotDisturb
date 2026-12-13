@@ -16,7 +16,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 
-import { supabase } from '../supabaseClient';
+import { adminSupabase } from '../supabaseClient';
 import logo from '../assets/logo.png';
 
 const links = [
@@ -57,7 +57,7 @@ export default function Layout({ session }) {
   async function logout() {
     setLoggingOut(true);
 
-    const { error } = await supabase.auth.signOut();
+    const { error } = await adminSupabase.auth.signOut();
 
     if (error) {
       alert('Logout failed: ' + error.message);

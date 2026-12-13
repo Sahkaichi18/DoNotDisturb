@@ -13,7 +13,7 @@ import {
   LogOut
 } from 'lucide-react';
 
-import { supabase } from '../supabaseClient';
+import { adminSupabase } from '../supabaseClient';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -33,11 +33,11 @@ export default function Dashboard() {
   const load = useCallback(async () => {
     try {
       const [roomsResult, reservationsResult] = await Promise.all([
-        supabase
+        adminSupabase
           .from('rooms')
           .select('id, is_available', { count: 'exact' }),
 
-        supabase
+        adminSupabase
           .from('reservations')
           .select('*', { count: 'exact' })
           .order('created_at', { ascending: false })
@@ -96,7 +96,8 @@ export default function Dashboard() {
     setError('');
 
     try {
-      const { error: logoutError } = await supabase.auth.signOut();
+      const { error: logoutError } =
+        await adminSupabase.auth.signOut();
 
       if (logoutError) {
         throw logoutError;

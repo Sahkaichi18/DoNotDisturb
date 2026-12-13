@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { Users, RefreshCw } from 'lucide-react';
-import { supabase } from '../supabaseClient';
+import { adminSupabase } from '../supabaseClient';
 
 export default function Guests() {
   const [guests, setGuests] = useState([]);
@@ -13,7 +13,7 @@ export default function Guests() {
     setError('');
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await adminSupabase
         .from('reservations')
         .select('user_id, created_at');
 
@@ -57,9 +57,67 @@ export default function Guests() {
     }
   }
 
-  useEffect(() => {
-    loadGuests();
-  }, []);
+ useEffect(() => {
+  let active = true;
+
+  async function fetchGuests() {
+    setError('');
+
+    try {
+      const { data, error } = await adminSupabase
+        .from('reservations')
+        .select('user_id, created_at');
+
+      if (error) throw error;
+
+      const grouped = {};
+
+      (data || []).forEach(reservation => {
+        const userId = reservation.user_id;
+
+        if (!userId) return;
+
+        if (!grouped[userId]) {
+          grouped[userId] = {
+            user_id: userId,
+            reservations: 0,
+            last_booking: reservation.created_at
+          };
+        }
+
+        grouped[userId].reservations += 1;
+
+        if (
+          reservation.created_at &&
+          (!grouped[userId].last_booking ||
+            reservation.created_at > grouped[userId].last_booking)
+        ) {
+          grouped[userId].last_booking = reservation.created_at;
+        }
+      });
+
+      if (active) {
+        setGuests(Object.values(grouped));
+      }
+    } catch (err) {
+      console.error('Guest loading error:', err);
+
+      if (active) {
+        setError(err.message || 'Unable to load guests.');
+      }
+    } finally {
+      if (active) {
+        setLoading(false);
+      }
+    }
+  }
+
+  fetchGuests();
+
+  return () => {
+    active = false;
+  };
+}, []);
 
   return (
     <div>
