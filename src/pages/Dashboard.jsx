@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import {
   BedDouble,
@@ -8,12 +9,15 @@ import {
   CheckCircle2,
   Clock,
   TrendingUp,
-  Hotel
+  Hotel,
+  LogOut
 } from 'lucide-react';
 
 import { supabase } from '../supabaseClient';
 
 export default function Dashboard() {
+  const navigate = useNavigate();
+
   const [stats, setStats] = useState({
     rooms: 0,
     available: 0,
@@ -23,6 +27,7 @@ export default function Dashboard() {
   const [recent, setRecent] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // Fetch dashboard data from Supabase
   const load = useCallback(async () => {
@@ -69,18 +74,41 @@ export default function Dashboard() {
     }
   }, []);
 
- // Initial data loading
-useEffect(() => {
-  // The data updates happen after the asynchronous Supabase request.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  load();
-}, [load]);
+  // Initial data loading
+  useEffect(() => {
+    // Data updates happen after the asynchronous Supabase request.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
 
   // Manual refresh button handler
   function handleRefresh() {
     setLoading(true);
     setError('');
     load();
+  }
+
+  // Admin logout handler
+  async function handleLogout() {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+    setError('');
+
+    try {
+      const { error: logoutError } = await supabase.auth.signOut();
+
+      if (logoutError) {
+        throw logoutError;
+      }
+
+      navigate('/admin/login', { replace: true });
+
+    } catch (err) {
+      console.error('Logout error:', err);
+      setError(err.message || 'Unable to log out. Please try again.');
+      setLoggingOut(false);
+    }
   }
 
   const cards = [
@@ -146,19 +174,32 @@ useEffect(() => {
           </p>
         </div>
 
-        <button
-          type="button"
-          className="dashboard-refresh"
-          onClick={handleRefresh}
-          disabled={loading}
-        >
-          <RefreshCw
-            size={16}
-            className={loading ? 'refresh-spinning' : ''}
-          />
+        <div className="dashboard-heading-actions">
+          <button
+            type="button"
+            className="dashboard-refresh"
+            onClick={handleRefresh}
+            disabled={loading || loggingOut}
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? 'refresh-spinning' : ''}
+            />
 
-          {loading ? 'Refreshing...' : 'Refresh data'}
-        </button>
+            {loading ? 'Refreshing...' : 'Refresh data'}
+          </button>
+
+          <button
+            type="button"
+            className="dashboard-logout"
+            onClick={handleLogout}
+            disabled={loggingOut}
+          >
+            <LogOut size={16} />
+
+            {loggingOut ? 'Logging out...' : 'Logout'}
+          </button>
+        </div>
       </div>
 
       {/* ERROR MESSAGE */}

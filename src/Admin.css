@@ -2118,3 +2118,42 @@ tbody tr:hover {
 .dashboard-stat-value {
   color: #F4EFE5 !important;
 }
+
+.dashboard-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dashboard-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 1px solid #9b554b;
+  border-radius: 9px;
+  background: rgba(155, 85, 75, 0.12);
+  color: #e6a096;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dashboard-logout:hover {
+  background: #9b554b;
+  color: #ffffff;
+}
+
+.dashboard-logout:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .dashboard-heading-actions {
+    width: 100%;
+  }
+}
