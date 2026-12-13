@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import Navbar from '../components/Navbar'
+import Footer from '../components/Footer'
 
 function Booking() {
   const { id } = useParams()
@@ -93,7 +95,7 @@ function Booking() {
     })
   }
 
-  // Cancel a reservation only when we know no payment attempt has started.
+  // Cancel a reservation only when no payment attempt has started.
   async function cancelPendingReservation(reservationId) {
     const { error } = await supabase.rpc('cancel_reservation', {
       reservation_id: reservationId
@@ -237,7 +239,7 @@ function Booking() {
         },
 
         theme: {
-          color: '#166534'
+          color: '#D8AE60'
         },
 
         handler: async function (response) {
@@ -333,18 +335,26 @@ function Booking() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        Loading room information...
+      <div className="min-h-screen bg-[#07130F] flex items-center justify-center">
+        <p className="text-[#D8AE60] text-lg">
+          Loading room information...
+        </p>
       </div>
     )
   }
 
   if (error || !room) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-        <p className="text-red-600">{error || 'Room not found.'}</p>
-        <Link to="/" className="text-green-800 underline">
-          Back to Home
+      <div className="min-h-screen bg-[#07130F] flex flex-col items-center justify-center gap-5 px-6">
+        <p className="text-[#F0A6A0] text-center">
+          {error || 'Room not found.'}
+        </p>
+
+        <Link
+          to="/rooms"
+          className="text-[#D8AE60] hover:text-[#F0D49B] underline"
+        >
+          Back to Rooms
         </Link>
       </div>
     )
@@ -353,121 +363,178 @@ function Booking() {
   const today = new Date().toLocaleDateString('en-CA')
 
   return (
-    <div className="min-h-screen bg-[#F8F8F5]">
-      <header className="bg-white shadow-sm px-6 py-5">
-        <div className="max-w-6xl mx-auto">
-          <Link to="/" className="text-xl font-bold text-slate-800">
-            DO NOT DISTURB
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#07130F]">
 
-      <main className="max-w-5xl mx-auto px-6 py-12">
+      <Navbar />
+
+      <main className="max-w-7xl mx-auto px-6 py-12 md:py-16">
+
+        {/* Back to Room Details */}
         <Link
           to={`/rooms/${room.id}`}
-          className="text-green-800 text-sm hover:underline"
+          className="inline-flex items-center gap-2 text-[#D8AE60] text-sm hover:text-[#F0D49B] transition"
         >
           ← Back to Room Details
         </Link>
 
-        <h1 className="text-3xl font-semibold text-slate-800 mt-6">
-          Complete Your Booking
-        </h1>
+        {/* Page Heading */}
+        <div className="mt-7 mb-10">
+          <p className="text-[#D8AE60] uppercase tracking-[0.25em] text-xs">
+            Your luxury stay awaits
+          </p>
 
-        <p className="text-gray-500 mt-2">
-          Choose your stay dates and number of guests.
-        </p>
+          <h1 className="text-3xl md:text-4xl font-serif text-[#F5F0E6] mt-3">
+            Complete Your Booking
+          </h1>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
-          {/* Room information */}
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-            <img
-              src={room.image_url}
-              alt={room.room_name || room.room_type}
-              className="w-full h-64 object-cover"
-            />
+          <p className="text-[#A9B8AA] mt-3">
+            Choose your stay dates and number of guests.
+          </p>
 
-            <div className="p-6">
-              <p className="text-xs text-green-800 uppercase tracking-wider font-medium">
+          <div className="w-20 h-px bg-[#D8AE60] mt-5" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-start">
+
+          {/* Room Information */}
+          <div className="bg-[#101E18] border border-[#293B30] rounded-2xl shadow-xl overflow-hidden">
+
+            <div className="relative">
+              <img
+                src={room.image_url}
+                alt={room.room_name || room.room_type}
+                className="w-full h-64 md:h-80 object-cover"
+              />
+
+              <div className="absolute bottom-4 left-4 bg-[#07130F]/90 border border-[#D8AE60]/40 rounded-lg px-4 py-2">
+                <p className="text-[#D8AE60] text-xs uppercase tracking-widest">
+                  Room {room.room_number}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 md:p-8">
+
+              <p className="text-[#D8AE60] text-xs uppercase tracking-[0.2em] font-medium">
                 {room.room_type}
               </p>
 
-              <h2 className="text-2xl font-semibold text-slate-800 mt-1">
+              <h2 className="text-2xl md:text-3xl font-serif text-[#F5F0E6] mt-3">
                 {room.room_name || `${room.room_type} Room`}
               </h2>
 
-              <p className="text-xs text-gray-500 mt-2">
-                Room {room.room_number}
-              </p>
-
-              <p className="text-gray-500 text-sm mt-3">
+              <p className="text-[#A9B8AA] text-sm mt-3 leading-7">
                 {room.description}
               </p>
 
-              <p className="text-gray-600 text-sm mt-4">
-                Guest capacity: {minGuests}–{maxGuests} people
-              </p>
+              <div className="border-t border-[#293B30] mt-6 pt-6">
 
-              <p className="text-green-800 font-semibold text-xl mt-4">
-                ₹{basePrice.toLocaleString('en-IN')}
-                <span className="text-sm text-gray-500 font-normal">
-                  {' '}/ night
-                </span>
-              </p>
+                <div className="flex justify-between items-center gap-4">
+                  <span className="text-[#A9B8AA] text-sm">
+                    Guest Capacity
+                  </span>
+
+                  <span className="text-[#F5F0E6] text-sm font-medium">
+                    {minGuests}–{maxGuests} people
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center mt-5 gap-4">
+                  <span className="text-[#A9B8AA] text-sm">
+                    Price per Night
+                  </span>
+
+                  <span className="text-xl font-semibold text-[#D8AE60]">
+                    ₹{basePrice.toLocaleString('en-IN')}
+                  </span>
+                </div>
+
+              </div>
+
+              <div className="bg-[#07130F] border border-[#405447] rounded-lg p-4 mt-7">
+                <p className="text-xs text-[#A9B8AA] leading-6">
+                  Enjoy your stay with our carefully designed rooms
+                  and premium hospitality. Room pricing is fixed per
+                  night, provided the maximum guest capacity is respected.
+                </p>
+              </div>
+
             </div>
           </div>
 
-          {/* Booking form */}
+          {/* Booking Form */}
           <form
             onSubmit={handleSubmit}
-            className="bg-white rounded-xl shadow-sm p-6 md:p-8 space-y-5"
+            className="bg-[#101E18] border border-[#293B30] rounded-2xl shadow-xl p-6 md:p-8 space-y-6"
           >
-            <h2 className="text-xl font-semibold text-slate-800">
-              Reservation Details
-            </h2>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <h2 className="text-2xl font-serif text-[#F5F0E6]">
+                Reservation Details
+              </h2>
+
+              <p className="text-[#A9B8AA] text-sm mt-2">
+                Enter your preferred stay information.
+              </p>
+            </div>
+
+            {/* Check-in Date */}
+            <div>
+              <label
+                htmlFor="checkIn"
+                className="block text-sm font-medium text-[#E8DFC9] mb-2"
+              >
                 Check-in Date
               </label>
 
               <input
+                id="checkIn"
                 type="date"
                 name="checkIn"
                 min={today}
                 value={formData.checkIn}
                 onChange={handleChange}
                 required
-                className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-green-800"
+                className="w-full bg-[#07130F] border border-[#405447] rounded-lg px-4 py-3 text-[#F5F0E6] outline-none focus:border-[#D8AE60] transition [color-scheme:dark]"
               />
             </div>
 
+            {/* Check-out Date */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label
+                htmlFor="checkOut"
+                className="block text-sm font-medium text-[#E8DFC9] mb-2"
+              >
                 Check-out Date
               </label>
 
               <input
+                id="checkOut"
                 type="date"
                 name="checkOut"
                 min={formData.checkIn || today}
                 value={formData.checkOut}
                 onChange={handleChange}
                 required
-                className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-green-800"
+                className="w-full bg-[#07130F] border border-[#405447] rounded-lg px-4 py-3 text-[#F5F0E6] outline-none focus:border-[#D8AE60] transition [color-scheme:dark]"
               />
             </div>
 
+            {/* Number of Guests */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label
+                htmlFor="guests"
+                className="block text-sm font-medium text-[#E8DFC9] mb-2"
+              >
                 Number of Guests
               </label>
 
               <select
+                id="guests"
                 name="guests"
                 value={formData.guests}
                 onChange={handleChange}
-                className="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-green-800"
+                className="w-full bg-[#07130F] border border-[#405447] rounded-lg px-4 py-3 text-[#F5F0E6] outline-none focus:border-[#D8AE60] transition"
               >
                 {Array.from(
                   { length: maxGuests - minGuests + 1 },
@@ -480,58 +547,73 @@ function Booking() {
               </select>
             </div>
 
-            {/* Price estimate */}
-            <div className="bg-[#F8F8F5] rounded-lg p-4 space-y-2">
-              <p className="text-sm font-medium text-slate-700">
+            {/* Price Breakdown */}
+            <div className="bg-[#07130F] border border-[#405447] rounded-xl p-5 space-y-4">
+
+              <h3 className="text-[#D8AE60] font-medium">
                 Price Breakdown
-              </p>
+              </h3>
 
-              <div className="flex justify-between text-sm text-gray-600">
+              <div className="flex justify-between text-sm text-[#A9B8AA]">
                 <span>Price per night</span>
-                <span>₹{basePrice.toLocaleString('en-IN')}</span>
+                <span className="text-[#F5F0E6]">
+                  ₹{basePrice.toLocaleString('en-IN')}
+                </span>
               </div>
 
-              <div className="flex justify-between text-sm text-gray-600">
+              <div className="flex justify-between text-sm text-[#A9B8AA]">
                 <span>Number of guests</span>
-                <span>{selectedGuests}</span>
+                <span className="text-[#F5F0E6]">
+                  {selectedGuests}
+                </span>
               </div>
 
-              <div className="flex justify-between text-sm text-gray-600">
+              <div className="flex justify-between text-sm text-[#A9B8AA]">
                 <span>Number of nights</span>
-                <span>{totalNights}</span>
+                <span className="text-[#F5F0E6]">
+                  {totalNights}
+                </span>
               </div>
 
-              <div className="border-t border-gray-200 pt-3 flex justify-between items-center">
-                <span className="font-medium text-slate-800">
+              <div className="border-t border-[#405447] pt-4 flex justify-between items-center gap-3">
+                <span className="font-medium text-[#F5F0E6]">
                   Estimated Total
                 </span>
 
-                <span className="text-xl font-semibold text-green-800">
+                <span className="text-xl md:text-2xl font-semibold text-[#D8AE60]">
                   ₹{totalAmount.toLocaleString('en-IN')}
                 </span>
               </div>
+
             </div>
 
+            {/* Error / Status Message */}
             {bookingError && (
-              <p className="text-sm text-red-600 bg-red-50 rounded-lg p-3">
+              <div className="text-sm text-[#F0A6A0] bg-[#2A1917] border border-[#68413B] rounded-lg p-4 leading-6">
                 {bookingError}
-              </p>
+              </div>
             )}
 
+            {/* Payment Button */}
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-green-800 hover:bg-green-900 disabled:bg-gray-400 disabled:cursor-not-allowed text-white py-3 rounded-lg font-medium transition"
+              className="w-full bg-gradient-to-r from-[#C99A45] to-[#E6BD70] hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-[#07130F] py-4 rounded-lg font-semibold tracking-wide transition duration-300"
             >
-              {submitting ? 'Processing...' : 'Proceed to Payment'}
+              {submitting ? 'Processing...' : 'Proceed to Payment →'}
             </button>
 
-            <p className="text-xs text-gray-500 text-center">
-              Secure test payment powered by Razorpay.
+            <p className="text-xs text-[#8C9C8F] text-center">
+              <span className="text-[#D8AE60]">Secure checkout</span>
+              {' '}powered by Razorpay Test Mode.
             </p>
+
           </form>
         </div>
       </main>
+
+      <Footer />
+
     </div>
   )
 }

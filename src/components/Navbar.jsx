@@ -2,13 +2,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
+import logo from '../assets/logo.png'
 
 function Navbar() {
   const [user, setUser] = useState(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
-    // Check whether a user is already logged in
     async function getCurrentUser() {
       const { data } = await supabase.auth.getSession()
       setUser(data.session?.user ?? null)
@@ -16,14 +17,12 @@ function Navbar() {
 
     getCurrentUser()
 
-    // Listen for login and logout changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
     })
 
-    // Clean up the listener
     return () => {
       subscription.unsubscribe()
     }
@@ -37,60 +36,69 @@ function Navbar() {
       return
     }
 
+    setMenuOpen(false)
     navigate('/')
   }
 
-  return (
-    <nav className="w-full bg-white border-b border-gray-100">
-      <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
+  const navLinks = [
+    { to: '/', label: 'Home' },
+    { to: '/rooms', label: 'Rooms' },
+    { to: '/services', label: 'Services' },
+    { to: '/about', label: 'About Us' },
+    { to: '/contact', label: 'Contact' }
+  ]
 
-        {/* Logo */}
-        <Link to="/" className="block">
-          <h1 className="text-2xl font-bold tracking-wide text-slate-800">
-            DO NOT DISTURB
-          </h1>
-          <p className="text-xs tracking-widest text-slate-500">
-            YOUR COMFORT, OUR PRIORITY
-          </p>
+  function closeMenu() {
+    setMenuOpen(false)
+  }
+
+  return (
+    <nav className="w-full bg-[#07130F] border-b border-[#C99A45]/30 relative z-50">
+
+      <div className="max-w-7xl mx-auto px-6 py-2 flex items-center justify-between gap-8">
+
+        {/* Large Door Hanger Logo */}
+        <Link
+          to="/"
+          onClick={closeMenu}
+          className="block shrink-0"
+          aria-label="DO NOT DISTURB - Home"
+        >
+          <img
+            src={logo}
+            alt="DO NOT DISTURB Hotel Door Hanger Logo"
+            className="h-36 md:h-40 w-auto object-contain"
+          />
         </Link>
 
-        {/* Navigation Links */}
-        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
-          <Link to="/" className="hover:text-green-700">
-            Home
-          </Link>
-
-          <a href="/#rooms" className="hover:text-green-700">
-            Rooms
-          </a>
-
-          <a href="/#services" className="hover:text-green-700">
-            Services
-          </a>
-
-          <a href="/#about" className="hover:text-green-700">
-            About Us
-          </a>
-
-          <a href="/#contact" className="hover:text-green-700">
-            Contact
-          </a>
+        {/* Desktop Navigation */}
+        <div className="hidden lg:flex items-center gap-7 text-sm font-medium text-gray-300">
+          {navLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className="hover:text-[#D8AE60] transition duration-300"
+            >
+              {link.label}
+            </Link>
+          ))}
         </div>
 
-        {/* Authentication Buttons */}
-        <div className="flex items-center gap-3">
+        {/* Desktop Authentication */}
+        <div className="hidden lg:flex items-center gap-3 shrink-0">
+
           {user ? (
             <>
               <Link
                 to="/account"
-                className="border border-green-800 text-green-800 px-5 py-2.5 rounded-md text-sm hover:bg-green-50 transition"
+                className="border border-[#C99A45] text-[#D8AE60] px-4 py-2.5 rounded-lg text-sm hover:bg-[#C99A45]/10 transition"
               >
                 My Account
               </Link>
 
               <button
                 onClick={handleLogout}
-                className="bg-green-800 text-white px-5 py-2.5 rounded-md text-sm hover:bg-green-900 transition"
+                className="text-gray-400 hover:text-red-400 px-2 py-2 text-sm transition"
               >
                 Logout
               </button>
@@ -98,14 +106,91 @@ function Navbar() {
           ) : (
             <Link
               to="/login"
-              className="bg-green-800 text-white px-6 py-2.5 rounded-md text-sm hover:bg-green-900 transition"
+              className="border border-[#C99A45] text-[#D8AE60] px-4 py-2.5 rounded-lg text-sm hover:bg-[#C99A45]/10 transition"
             >
               Login
             </Link>
           )}
+
+          <Link
+            to="/rooms"
+            className="bg-gradient-to-r from-[#C99A45] to-[#E6BD70] text-[#10180F] px-5 py-2.5 rounded-lg text-sm font-semibold hover:brightness-110 transition"
+          >
+            Book Now →
+          </Link>
         </div>
 
+        {/* Mobile Menu Button */}
+        <button
+          type="button"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={menuOpen}
+          className="lg:hidden text-[#D8AE60] text-2xl p-2"
+        >
+          {menuOpen ? '✕' : '☰'}
+        </button>
+
       </div>
+
+      {/* Mobile Navigation */}
+      {menuOpen && (
+        <div className="lg:hidden bg-[#101E18] border-t border-[#C99A45]/20 px-6 py-6">
+
+          <div className="flex flex-col gap-5 text-gray-300 text-sm">
+
+            {navLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={closeMenu}
+                className="hover:text-[#D8AE60] transition"
+              >
+                {link.label}
+              </Link>
+            ))}
+
+            <div className="border-t border-white/10 pt-5 flex flex-col gap-4">
+
+              {user ? (
+                <>
+                  <Link
+                    to="/account"
+                    onClick={closeMenu}
+                    className="text-[#D8AE60]"
+                  >
+                    My Account
+                  </Link>
+
+                  <button
+                    onClick={handleLogout}
+                    className="text-red-400 text-left"
+                  >
+                    Logout
+                  </button>
+                </>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={closeMenu}
+                  className="text-[#D8AE60]"
+                >
+                  Login
+                </Link>
+              )}
+
+              <Link
+                to="/rooms"
+                onClick={closeMenu}
+                className="bg-gradient-to-r from-[#C99A45] to-[#E6BD70] text-[#10180F] text-center py-3 rounded-lg font-semibold"
+              >
+                Book Now →
+              </Link>
+
+            </div>
+          </div>
+        </div>
+      )}
     </nav>
   )
 }
