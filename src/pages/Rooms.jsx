@@ -54,7 +54,7 @@ export default function Rooms() {
           name: 'room_type',
           label: 'Room type',
           required: true,
-          options: ['Standard', 'Deluxe', 'Suite', 'Family']
+          options: ['Standard', 'Deluxe', 'Premium Suite']
         },
         {
           name: 'description',
@@ -75,14 +75,19 @@ export default function Rooms() {
         },
         {
           name: 'image_url',
-          label: 'Room image URL',
+          label: 'Room image',
+          type: 'image',
           wide: true
         },
         {
           name: 'is_available',
           label: 'Room availability',
           required: true,
-          options: ['true', 'false']
+          options: [
+            { label: 'Available', value: true },
+            { label: 'Unavailable', value: false }
+          ],
+          type: 'boolean'
         }
       ]}
 
@@ -93,7 +98,7 @@ export default function Rooms() {
         capacity: 2,
         price_per_night: 2500,
         image_url: '',
-        is_available: 'true'
+        is_available: true
       }}
     />
   );

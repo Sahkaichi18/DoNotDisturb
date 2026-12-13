@@ -6,10 +6,50 @@ import {
   Trash2,
   Pencil,
   X,
-  RefreshCw
+  RefreshCw,
+  Upload,
+  Image as ImageIcon
 } from 'lucide-react';
 
 import { supabase } from '../supabaseClient';
+
+const STORAGE_BUCKET = 'room-images';
+
+// Extract a Supabase Storage path from a public image URL.
+// Existing local images such as /rooms/Standard/101.png are ignored.
+function getStoragePath(imageUrl) {
+  if (!imageUrl) return null;
+
+  try {
+    const url = new URL(imageUrl);
+
+    const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
+    const index = url.pathname.indexOf(marker);
+
+    if (index === -1) return null;
+
+    return decodeURIComponent(
+      url.pathname.substring(index + marker.length)
+    );
+  } catch {
+    return null;
+  }
+}
+
+// Delete only images belonging to our Supabase Storage bucket.
+async function deleteStoredImage(imageUrl) {
+  const path = getStoragePath(imageUrl);
+
+  if (!path) return;
+
+  const { error } = await supabase.storage
+    .from(STORAGE_BUCKET)
+    .remove([path]);
+
+  if (error) {
+    console.error('Image cleanup failed:', error);
+  }
+}
 
 export default function DataManager({
   title,
@@ -27,6 +67,7 @@ export default function DataManager({
   const [rows, setRows] = useState([]);
   const [form, setForm] = useState({ ...defaults });
   const [editing, setEditing] = useState(null);
+  const [selectedFiles, setSelectedFiles] = useState({});
 
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState('');
@@ -39,7 +80,6 @@ export default function DataManager({
     load();
   }, [table, orderBy]);
 
-  // Fetch records from Supabase
   async function load() {
     setLoading(true);
     setError('');
@@ -66,15 +106,14 @@ export default function DataManager({
     }
   }
 
-  // Open form for a new record
   function startNew() {
     setEditing(null);
     setForm({ ...defaults });
+    setSelectedFiles({});
     setError('');
     setShowForm(true);
   }
 
-  // Open form for editing
   function startEdit(row) {
     setEditing(row.id);
 
@@ -85,11 +124,74 @@ export default function DataManager({
     });
 
     setForm(next);
+    setSelectedFiles({});
     setError('');
     setShowForm(true);
   }
 
-  // Save new or updated record
+  function closeForm() {
+    if (busy) return;
+
+    setShowForm(false);
+    setEditing(null);
+    setForm({ ...defaults });
+    setSelectedFiles({});
+    setError('');
+  }
+
+  function handleFileChange(fieldName, file) {
+    if (!file) return;
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError('Please select a JPG, PNG or WebP image.');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Image size must be less than 5 MB.');
+      return;
+    }
+
+    setError('');
+
+    setSelectedFiles(previous => ({
+      ...previous,
+      [fieldName]: file
+    }));
+  }
+
+  async function uploadImage(file) {
+    const extension = file.name.split('.').pop().toLowerCase();
+
+    const safeExtension = ['jpg', 'jpeg', 'png', 'webp'].includes(extension)
+      ? extension
+      : 'jpg';
+
+    const filePath =
+      `rooms/${Date.now()}-${crypto.randomUUID()}.${safeExtension}`;
+
+    const { error } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(filePath, file, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (error) throw error;
+
+    const { data } = supabase.storage
+      .from(STORAGE_BUCKET)
+      .getPublicUrl(filePath);
+
+    return data.publicUrl;
+  }
+
   async function save(e) {
     e.preventDefault();
 
@@ -98,10 +200,17 @@ export default function DataManager({
     setBusy(true);
     setError('');
 
+    let uploadedImageUrl = null;
+
     try {
       const payload = {};
 
       fields.forEach(field => {
+        if (field.type === 'image') {
+          payload[field.name] = form[field.name] || null;
+          return;
+        }
+
         const value = form[field.name];
 
         if (field.type === 'number') {
@@ -109,23 +218,49 @@ export default function DataManager({
             value === '' || value == null
               ? null
               : Number(value);
+        } else if (field.type === 'boolean') {
+          payload[field.name] = value === true || value === 'true';
         } else {
           payload[field.name] =
             value === '' ? null : value;
         }
       });
 
+      // Upload a newly selected image before saving the record.
+      for (const field of fields) {
+        const file = selectedFiles[field.name];
+
+        if (field.type === 'image' && file) {
+          uploadedImageUrl = await uploadImage(file);
+          payload[field.name] = uploadedImageUrl;
+        }
+      }
+
       let result;
+      let oldImageUrl = null;
 
       if (editing !== null) {
         if (!allowEdit) {
           throw new Error('Editing is not allowed.');
         }
 
+        const existingRow = rows.find(row => row.id === editing);
+
+        if (!existingRow) {
+          throw new Error('The record could not be found. Refresh and try again.');
+        }
+
+        const imageField = fields.find(field => field.type === 'image');
+
+        if (imageField && uploadedImageUrl) {
+          oldImageUrl = existingRow[imageField.name];
+        }
+
         result = await supabase
           .from(table)
           .update(payload)
-          .eq('id', editing);
+          .eq('id', editing)
+          .select('id');
       } else {
         if (!allowCreate) {
           throw new Error('Creating records is not allowed.');
@@ -133,28 +268,40 @@ export default function DataManager({
 
         result = await supabase
           .from(table)
-          .insert(payload);
+          .insert(payload)
+          .select('id');
       }
 
       if (result.error) throw result.error;
 
+      // A successful database save is required before deleting the old image.
+      if (oldImageUrl && oldImageUrl !== uploadedImageUrl) {
+        await deleteStoredImage(oldImageUrl);
+      }
+
       setShowForm(false);
       setEditing(null);
       setForm({ ...defaults });
+      setSelectedFiles({});
 
       await load();
 
     } catch (err) {
       console.error('Save error:', err);
+
+      // If the database save failed, clean up the newly uploaded file.
+      if (uploadedImageUrl) {
+        await deleteStoredImage(uploadedImageUrl);
+      }
+
       setError(err.message || 'Unable to save record.');
     } finally {
       setBusy(false);
     }
   }
 
-  // Delete a record
   async function remove(row) {
-    if (!allowDelete) return;
+    if (!allowDelete || busy) return;
 
     if (
       !window.confirm(
@@ -164,25 +311,35 @@ export default function DataManager({
       return;
     }
 
+    setBusy(true);
     setError('');
 
     try {
       const { error } = await supabase
         .from(table)
         .delete()
-        .eq('id', row.id);
+        .eq('id', row.id)
+        .select('id');
 
       if (error) throw error;
+
+      // Delete the stored image only after the database record is deleted.
+      const imageField = fields.find(field => field.type === 'image');
+
+      if (imageField && row[imageField.name]) {
+        await deleteStoredImage(row[imageField.name]);
+      }
 
       await load();
 
     } catch (err) {
       console.error('Delete error:', err);
       setError(err.message || 'Unable to delete record.');
+    } finally {
+      setBusy(false);
     }
   }
 
-  // Search records
   const filtered = rows.filter(row => {
     if (!search.trim()) return true;
 
@@ -220,7 +377,7 @@ export default function DataManager({
             type="button"
             className="soft-btn"
             onClick={load}
-            disabled={loading}
+            disabled={loading || busy}
           >
             <RefreshCw size={16} />
             {loading ? 'Loading...' : 'Refresh'}
@@ -231,6 +388,7 @@ export default function DataManager({
               type="button"
               className="primary-btn"
               onClick={startNew}
+              disabled={busy}
             >
               <Plus size={17} />
               Add {title.slice(0, -1)}
@@ -305,6 +463,7 @@ export default function DataManager({
                               <button
                                 type="button"
                                 title="Edit"
+                                disabled={busy}
                                 onClick={() => startEdit(row)}
                               >
                                 <Pencil size={16} />
@@ -315,6 +474,7 @@ export default function DataManager({
                               <button
                                 type="button"
                                 title="Delete"
+                                disabled={busy}
                                 onClick={() => remove(row)}
                               >
                                 <Trash2 size={16} />
@@ -348,7 +508,7 @@ export default function DataManager({
           className="modal-backdrop"
           onMouseDown={e => {
             if (e.target === e.currentTarget) {
-              setShowForm(false);
+              closeForm();
             }
           }}
         >
@@ -373,7 +533,8 @@ export default function DataManager({
               <button
                 type="button"
                 className="icon-btn"
-                onClick={() => setShowForm(false)}
+                onClick={closeForm}
+                disabled={busy}
               >
                 <X />
               </button>
@@ -383,13 +544,59 @@ export default function DataManager({
               {fields.map(field => (
                 <label
                   key={field.name}
-                  className={
-                    field.wide ? 'wide-field' : ''
-                  }
+                  className={field.wide ? 'wide-field' : ''}
                 >
                   {field.label}
 
-                  {field.options ? (
+                  {field.type === 'image' ? (
+                    <div className="image-upload-field">
+                      <div className="image-preview">
+                        {selectedFiles[field.name] ? (
+                          <img
+                            src={URL.createObjectURL(selectedFiles[field.name])}
+                            alt="Selected room preview"
+                          />
+                        ) : form[field.name] ? (
+                          <img
+                            src={form[field.name]}
+                            alt="Current room"
+                          />
+                        ) : (
+                          <div className="image-placeholder">
+                            <ImageIcon size={30} />
+                            <span>No image selected</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <label className="soft-btn upload-image-btn">
+                        <Upload size={16} />
+                        {selectedFiles[field.name]
+                          ? 'Choose another image'
+                          : 'Choose image from device'}
+
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          hidden
+                          disabled={busy}
+                          onChange={e =>
+                            handleFileChange(
+                              field.name,
+                              e.target.files?.[0]
+                            )
+                          }
+                        />
+                      </label>
+
+                      <small>
+                        JPG, PNG or WebP. Maximum size 5 MB.
+                        {form[field.name] && !selectedFiles[field.name]
+                          ? ' Current image will be kept unless replaced.'
+                          : ''}
+                      </small>
+                    </div>
+                  ) : field.options ? (
                     <select
                       required={field.required}
                       value={form[field.name] ?? ''}
@@ -404,24 +611,24 @@ export default function DataManager({
                         Select {field.label.toLowerCase()}
                       </option>
 
-                      {field.options.map(option => (
-                        <option
-                          key={option}
-                          value={option}
-                        >
-                          {option}
-                        </option>
-                      ))}
+                    {field.options.map(option => {
+  const isObject = typeof option === 'object';
+
+  return (
+    <option
+      key={isObject ? String(option.value) : option}
+      value={isObject ? String(option.value) : option}
+    >
+      {isObject ? option.label : option}
+    </option>
+  );
+})}
                     </select>
                   ) : (
                     <input
                       required={field.required}
                       type={field.type || 'text'}
-                      min={
-                        field.type === 'number'
-                          ? '0'
-                          : undefined
-                      }
+                      min={field.type === 'number' ? '0' : undefined}
                       value={form[field.name] ?? ''}
                       placeholder={field.placeholder || ''}
                       onChange={e =>
@@ -440,7 +647,8 @@ export default function DataManager({
               <button
                 type="button"
                 className="soft-btn"
-                onClick={() => setShowForm(false)}
+                onClick={closeForm}
+                disabled={busy}
               >
                 Cancel
               </button>
