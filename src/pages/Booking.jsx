@@ -20,7 +20,7 @@ function Booking() {
     checkOut: '',
     guests: '1'
   })
-
+  
   useEffect(() => {
     async function fetchRoom() {
       const { data, error } = await supabase
